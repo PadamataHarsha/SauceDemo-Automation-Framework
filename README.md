@@ -1,3 +1,5 @@
+
+
 # Selenium Automation Framework - SauceDemo (Java + TestNG + Maven)
 
 This project is a **beginner-friendly Selenium Automation Framework** built to test the SauceDemo web application.
