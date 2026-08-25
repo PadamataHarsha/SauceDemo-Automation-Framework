@@ -1,0 +1,73 @@
+# ==============================================================
+# LOGIN PAGE
+# ==============================================================
+
+login.username=id:user-name
+login.password=id:password
+login.button=id:login-button
+
+# ==============================================================
+# PRODUCTS PAGE
+# ==============================================================
+
+products.page_title=css:[data-test='title']
+
+products.cart_link=css:[data-test='shopping-cart-link']
+products.cart_badge=css:[data-test='shopping-cart-badge']
+
+products.add_to_cart_backpack=id:add-to-cart-sauce-labs-backpack
+products.add_to_cart_bike_light=id:add-to-cart-sauce-labs-bike-light
+products.add_to_cart_bolt_tshirt=id:add-to-cart-sauce-labs-bolt-t-shirt
+
+# ==============================================================
+# CART PAGE
+# ==============================================================
+
+cart.item_name=css:[data-test='inventory-item-name']
+cart.item_price=css:[data-test='inventory-item-price']
+
+cart.remove_backpack=id:remove-sauce-labs-backpack
+cart.continue_shopping=id:continue-shopping
+cart.checkout_button=id:checkout
+
+# ==============================================================
+# CHECKOUT INFORMATION PAGE
+# ==============================================================
+
+checkout_info.page_title=css:[data-test='title']
+
+checkout_info.firstname=id:first-name
+checkout_info.lastname=id:last-name
+checkout_info.postal_code=id:postal-code
+
+checkout_info.continue_button=id:continue
+
+checkout_info.error_message=css:[data-test='error']
+
+# ==============================================================
+# CHECKOUT OVERVIEW PAGE
+# ==============================================================
+
+checkout_overview.page_title=css:[data-test='title']
+
+checkout_overview.subtotal_label=css:[data-test='subtotal-label']
+checkout_overview.total_label=css:[data-test='total-label']
+
+checkout_overview.finish_button=id:finish
+
+# ==============================================================
+# CHECKOUT COMPLETE PAGE
+# ==============================================================
+
+checkout_complete.page_title=css:[data-test='title']
+
+checkout_complete.success_header=css:.complete-header
+
+checkout_complete.back_home_button=id:back-to-products
+
+# ==============================================================
+# OPTIONAL - LOGOUT
+# ==============================================================
+
+menu.hamburger=id:react-burger-menu-btn
+menu.logout=id:logout_sidebar_link

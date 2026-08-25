@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="SauceDemoSuite" parallel="classes" thread-count="3" verbose="2">
+    <!--
+    PARALLEL EXECUTION CONFIGURATION EXPLAINED:
+
+    parallel="classes":
+    - Runs test CLASSES in parallel, not individual methods
+    - With 3 test classes, TestNG launches 3 threads simultaneously
+    - Each thread executes ALL @Test methods in one class sequentially
+    - Result: Linear test execution within class, parallel between classes
+
+    WHY "classes" INSTEAD OF "methods"?
+    - parallel="methods": Would run all @Test methods across all classes in parallel
+    - Risk: High contention, resource conflicts, harder to debug
+    - parallel="classes": Balanced approach, manageable threading
+    - Good for 3-5 test classes, can increase for larger suites
+
+    thread-count="3":
+    - Creates 3 threads in thread pool
+    - With 3 test classes: Perfect 1-to-1 mapping (ideal scenario)
+    - If you have 6 test classes: Each thread runs 2 classes sequentially
+    - If you have 2 test classes: 1 thread idle (acceptable overhead)
+
+    CALCULATE thread-count:
+    thread-count = number of test classes (if < 5)
+    thread-count = 1.5x number of test classes (if > 5)
+    thread-count = number of available CPU cores (for high-volume suites)
+
+    verbose="2":
+    - Logging level 2 = moderate verbosity
+    - Shows test start, end, pass/fail events
+    - Suitable for debugging parallel execution flow
+
+    CURRENT TEST CLASSES (Must match exactly):
+    1. Test.java.SD_UI_001_EndToEndPurchaseTest
+    2. Test.java.SD_UI_002_CartUpdateValidationTest
+    3. Test.SD_UI_003_CheckoutValidationTest  <- NOTE: Different package (Test, not Test.java)
+
+    PARALLEL EXECUTION FLOW:
+
+    Time T0:
+    Thread-1: SD_UI_001_EndToEndPurchaseTest.@BeforeMethod (setUp)
+    Thread-2: SD_UI_002_CartUpdateValidationTest.@BeforeMethod (setUp)
+    Thread-3: SD_UI_003_CheckoutValidationTest.@BeforeMethod (setUp)
+    ↓ Driver initialization in DriverFactory.initializeDriver()
+    ↓ Thread-1 gets driver_1 (ThreadLocal.set)
+    ↓ Thread-2 gets driver_2 (ThreadLocal.set)
+    ↓ Thread-3 gets driver_3 (ThreadLocal.set)
+
+    Time T1-T30 (Test Execution - PARALLEL):
+    Thread-1: Executing SD_UI_001_EndToEndPurchaseTest.@Test
+              - LoginPage.login() uses getDriver() -> driver_1
+              - ProductsPage.addBackpack() uses getDriver() -> driver_1
+              - All actions use driver_1 exclusively
+
+    Thread-2: [Simultaneously] Executing SD_UI_002_CartUpdateValidationTest.@Test
+              - LoginPage.login() uses getDriver() -> driver_2
+              - ProductsPage operations use driver_2
+              - No interference with Thread-1's driver_1
+
+    Thread-3: [Simultaneously] Executing SD_UI_003_CheckoutValidationTest.@Test
+              - CartPage operations use getDriver() -> driver_3
+              - No interaction with Thread-1 or Thread-2
+
+    Time T30:
+    Thread-1: @AfterMethod (tearDown) -> DriverFactory.quitDriver() -> Closes driver_1
+    Thread-2: @AfterMethod (tearDown) -> DriverFactory.quitDriver() -> Closes driver_2
+    Thread-3: @AfterMethod (tearDown) -> DriverFactory.quitDriver() -> Closes driver_3
+
+    WITHOUT THREADLOCAL (Sequential, 90 seconds):
+    Test A runs (30s) -> Test B runs (30s) -> Test C runs (30s) = 90s total
+
+    WITH THREADLOCAL & PARALLEL (30 seconds):
+    Test A (30s), Test B (30s), Test C (30s) = All run simultaneously = 30s total
+    Result: 3x FASTER execution!
+
+    ThreadLocal PREVENTS CONFLICTS:
+    - Thread-1 navigates to login page
+    - Thread-2 simultaneously navigates to products page
+    - Without ThreadLocal: Both on same driver, wrong page for one of them
+    - With ThreadLocal: Thread-1 has driver_1@login, Thread-2 has driver_2@products
+    - Each thread sees correct state, no cross-contamination
+    -->
+
+    <test name="Sauce Demo Test Suite" preserve-order="false">
+        <!--
+        preserve-order="false":
+        - Default behavior in parallel mode
+        - Test classes execute in thread-pool order, not file order
+        - Improves load balancing (faster classes don't wait for slower ones)
+
+        CRITICAL: All <class> elements MUST be in ONE <classes> block
+        NOT separate <classes> blocks
+
+        WRONG (causes only 1 class to execute):
+        <classes><class name="Test1"/></classes>
+        <classes><class name="Test2"/></classes>
+        <classes><class name="Test3"/></classes>
+
+        CORRECT (enables parallel execution of all 3 classes):
+        <classes>
+            <class name="Test1"/>
+            <class name="Test2"/>
+            <class name="Test3"/>
+        </classes>
+        -->
+
+        <classes>
+            <class name="Test.java.SD_UI_001_EndToEndPurchaseTest" />
+            <class name="Test.java.SD_UI_002_CartUpdateValidationTest" />
+            <class name="Test.java.SD_UI_003_CheckoutValidationTest" />
+        </classes>
+    </test>
+
+    <listeners>
+        <listener class-name="Listeners.TestListener" />
+    </listeners>
+
+    <!--
+    LISTENER CONFIGURATION EXPLANATION:
+    -->
+
+</suite>
+
+
+
+

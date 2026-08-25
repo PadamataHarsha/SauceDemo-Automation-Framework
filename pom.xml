@@ -1,0 +1,259 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.saucedemo</groupId>
+    <artifactId>SauceDemoAutomation</artifactId>
+    <version>1.0-SNAPSHOT</version>
+
+    <properties>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+
+        <!-- Selenium -->
+        <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-java</artifactId>
+            <version>4.34.0</version>
+        </dependency>
+
+        <!-- TestNG -->
+        <dependency>
+            <groupId>org.testng</groupId>
+            <artifactId>testng</artifactId>
+            <version>7.11.0</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- WebDriverManager -->
+        <dependency>
+            <groupId>io.github.bonigarcia</groupId>
+            <artifactId>webdrivermanager</artifactId>
+            <version>6.1.0</version>
+        </dependency>
+
+        <!-- Extent Reports -->
+        <dependency>
+            <groupId>com.aventstack</groupId>
+            <artifactId>extentreports</artifactId>
+            <version>5.1.1</version>
+        </dependency>
+
+        <!-- Jakarta Mail (JavaMail API + implementation) -->
+        <dependency>
+            <groupId>com.sun.mail</groupId>
+            <artifactId>jakarta.mail</artifactId>
+            <version>2.0.1</version>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!--
+            MAVEN SUREFIRE PLUGIN v3.5.3:
+            Maven's built-in test runner plugin. Executes tests during 'mvn test'.
+
+            WHY SUREFIRE CONFIGURATION IS CRITICAL FOR PARALLEL EXECUTION:
+
+            1. SUITES (testng.xml):
+               - By default, Surefire looks for testng-suite.xml in src/test/resources
+               - We specify "testng.xml" to use our root-level file
+               - Surefire parses parallel="classes" and thread-count="3"
+               - Without this, Surefire ignores TestNG's parallel configuration
+
+            2. USEUNLIMITEDTHREADS:
+               - Default: false (limits thread pool to CPU cores)
+               - Set true: Uses all threads specified in testng.xml
+               - For 3 parallel tests: thread-count="3" in testng.xml
+               - Surefire will create exactly 3 threads
+
+            3. THREADCOUNT (Maven override):
+               - Maven can override testng.xml's thread-count value
+               - Set threadCount="4": Overrides testng.xml thread-count="3"
+               - Useful for testing different parallelization levels
+               - Example: mvn test -DthreadCount=5
+
+            4. PARALLEL (Maven mode):
+               - parallel="classes": Tells Surefire to run classes in parallel
+               - parallel="methods": Run individual methods in parallel (risky!)
+               - parallel="none": Sequential execution (default without config)
+               - Value should match testng.xml parallel attribute
+
+            5. REUSEFORKS:
+               - Default: true (reuses JVM for multiple tests)
+               - For parallel: Can set false for isolated JVM per thread
+               - Reusing forks saves startup time, better for parallel
+               - Isolated forks prevent class-loader conflicts (rare)
+
+            WHY THIS CONFIGURATION ENABLES PARALLEL EXECUTION:
+
+            WITHOUT Surefire Config:
+            mvn test
+            → Surefire uses default sequential execution
+            → Ignores testng.xml parallel="classes"
+            → Runs all tests in single thread, one after another
+            → Total time: 90 seconds (3 tests × 30 seconds each)
+
+            WITH Surefire Config:
+            mvn test (Reads our pom.xml configuration)
+            → Surefire recognizes testng.xml location
+            → Parses parallel="classes" thread-count="3"
+            → Creates 3 threads in thread pool
+            → Distributes test classes: class1→thread1, class2→thread2, class3→thread3
+            → All threads execute simultaneously
+            → Total time: 30 seconds (all tests in parallel)
+            → Result: 3x FASTER!
+
+            COMMAND-LINE OVERRIDES:
+            mvn test -DthreadCount=5
+            → Override thread-count="3" to 5 threads
+
+            mvn test -DuseUnlimitedThreads=false
+            → Limit to CPU cores instead of unlimited
+
+            mvn test -Dgroups=smoke
+            → Run only tests tagged with @Test(groups="smoke")
+
+            mvn test -Dtest=SD_UI_001_EndToEndPurchaseTest
+            → Run single test class (sequential, useful for debugging)
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.3</version>
+                <configuration>
+                    <!--
+                    SUITEXMLFILES CONFIGURATION (Surefire 3.5.3):
+                    Points Surefire to testng.xml file containing suite definition.
+
+                    IMPORTANT: Use <suiteXmlFiles> NOT <suites> in Surefire 3.5.3
+                    - Old parameter 'suites' was deprecated in Surefire 3.x
+                    - Correct parameter: 'suiteXmlFiles' (plural)
+                    - Each file: <suiteXmlFile> (singular)
+                    - Path: ${project.basedir}/testng.xml (full absolute path)
+                    - Contains: parallel="classes" thread-count="3"
+
+                    WHY THIS IS CRITICAL:
+                    - Surefire must explicitly know location of TestNG suite XML
+                    - Without this, Surefire runs default test discovery (ignores testng.xml)
+                    - Default discovery runs tests sequentially
+                    - With suiteXmlFiles: Surefire uses ONLY testng.xml
+                    - TestNG respects parallel="classes" thread-count="3" from XML
+
+                    VERIFICATION:
+                    - mvn test -X shows: Loading suite from ... testng.xml
+                    - If suiteXmlFiles is wrong: No message about loading suite
+                    - If parallel not working: Check this configuration first
+                    -->
+                    <suiteXmlFiles>
+                        <suiteXmlFile>${project.basedir}/testng.xml</suiteXmlFile>
+                    </suiteXmlFiles>
+
+                    <!--
+                    USEUNLIMITEDTHREADS:
+                    If true: Surefire allows thread pool of any size (testng.xml's thread-count)
+                    If false: Surefire limits threads to available CPU cores
+
+                    WHY SET TO TRUE:
+                    - Our testng.xml specifies thread-count="3"
+                    - We want exactly 3 threads, not limited by CPU cores
+                    - Useful for testing thread safety even on single-core systems
+                    - On developer machine: CPU has 8 cores, but tests need only 3 threads
+                    - Setting false would limit to 8, true allows exact 3 as needed
+                    -->
+                    <useUnlimitedThreads>true</useUnlimitedThreads>
+
+                    <!--
+                    ARGLINE (JVM Arguments):
+                    Passes JVM arguments to test execution process.
+
+                    Example values:
+                    -Xmx1024m: Max heap memory for tests
+                    -XX:+UseG1GC: Use G1 garbage collector (better for parallel)
+                    -Dfile.encoding=UTF-8: File encoding
+
+                    WHY IMPORTANT FOR PARALLEL:
+                    - Parallel tests consume more memory (3 browsers × RAM each)
+                    - -Xmx1024m ensures enough heap for all threads
+                    - Without this, tests might fail with OutOfMemoryError
+                    - Recommendation: 1GB per thread minimum
+                    - With 3 threads: -Xmx3072m (3GB)
+
+                    Leave empty for now (default JVM settings).
+                    Uncomment if tests fail due to memory constraints.
+                    -->
+                    <argLine>-Xmx3072m</argLine>
+
+                    <!--
+                    INCLUDES (Test discovery):
+                    Pattern for which test classes to include.
+                    Default: **/*Test.java, **/*Tests.java, **/Test*.java
+
+                    WHY SPECIFIC PATTERN HELPS:
+                    - Ensures Surefire finds correct test class naming patterns
+                    - Prevents accidental inclusion of non-test classes
+                    - Our pattern: **/Test*.java (files starting with "Test")
+                    - Matches: SD_UI_001_EndToEndPurchaseTest.java
+                    -->
+                    <includes>
+                        <include>**/Test*.java</include>
+                        <include>**/*Test.java</include>
+                    </includes>
+
+                    <!--
+                    PARALLEL EXECUTION MODE (Alternative to testng.xml):
+                    Can also configure parallel execution here instead of testng.xml.
+
+                    Recommended: Use testng.xml (cleaner separation of concerns)
+                    But Surefire parallel config is also valid.
+
+                    Commented out because we're using testng.xml configuration instead.
+                    -->
+                    <!-- <parallel>classes</parallel> -->
+                    <!-- <threadCount>3</threadCount> -->
+
+                    <!--
+                    REDIRECTTESTOUTPUTTOFILE (Logging):
+                    If true: Redirects System.out/System.err to file per test.
+                    Files created: target/surefire-reports/TEST-*.txt
+
+                    Useful for debugging parallel execution issues.
+                    Each test's output captured separately.
+                    Prevents console output overlap from parallel threads.
+                    -->
+                    <redirectTestOutputToFile>true</redirectTestOutputToFile>
+
+                    <!--
+                    REPORTFORMAT:
+                    Generates test reports in specific formats.
+                    - brief: Minimal XML report
+                    - plain: Text report
+                    - xml: TestNG XML report (for CI/CD integration)
+
+                    Stored in: target/surefire-reports/
+                    Reports can be consumed by CI tools (Jenkins, GitHub Actions)
+                    -->
+                    <reportFormat>xml</reportFormat>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <release>17</release>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
